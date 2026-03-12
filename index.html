@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kortlek – dra ett nytt kort</title>
+  <meta name="description" content="En enkel responsiv webbapp som visar ett kort i taget ur en blandad kortlek." />
+  <style>
+    :root{--bg:#f5f7fb;--bg-soft:#fff;--text:#162033;--muted:#5b6780;--border:#d8dfeb;--shadow:0 12px 30px rgba(10,20,40,.10);--accent:#2358d8;--accent-strong:#1a43a7;--red:#bf1e2e;--black-card:#111827;--overlay:rgba(10,16,30,.55);--card-bg:linear-gradient(180deg,#fff 0%,#f6f8fc 100%)}
+    html[data-theme="dark"]{--bg:#0b1220;--bg-soft:#121b2d;--text:#edf2ff;--muted:#a7b3cb;--border:#26324a;--shadow:0 12px 30px rgba(0,0,0,.35);--accent:#81a7ff;--accent-strong:#a8c0ff;--red:#ff6b7c;--black-card:#f3f6ff;--overlay:rgba(0,0,0,.65);--card-bg:linear-gradient(180deg,#182338 0%,#10192b 100%)}
+    *{box-sizing:border-box} html{scroll-behavior:smooth}
+    body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(circle at top,rgba(35,88,216,.08),transparent 30%),var(--bg);color:var(--text);line-height:1.5}
+    a{color:var(--accent)} a:hover{color:var(--accent-strong)}
+    .shell{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto}
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.25rem;max-width:1080px;width:100%;margin:0 auto}
+    .brand h1{margin:0;font-size:clamp(1.5rem,2vw,2rem);line-height:1.1;letter-spacing:-.02em}.brand p{margin:.35rem 0 0;color:var(--muted);font-size:.98rem}
+    .theme-toggle{border:1px solid var(--border);background:var(--bg-soft);color:var(--text);border-radius:999px;padding:.75rem 1rem;font:inherit;font-weight:700;cursor:pointer;box-shadow:var(--shadow);display:inline-flex;align-items:center;gap:.6rem}
+    .theme-toggle:focus-visible,.btn:focus-visible,.modal-close:focus-visible{outline:3px solid rgba(35,88,216,.35);outline-offset:3px}.icon{width:1.1rem;height:1.1rem;display:inline-block;flex:0 0 auto}
+    main{width:100%;max-width:1080px;margin:0 auto;padding:1rem 1.25rem 4rem}.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:1.25rem;align-items:start}
+    .panel{background:var(--bg-soft);border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow)}.info-panel{padding:1.4rem}
+    .badge{display:inline-block;padding:.35rem .7rem;border-radius:999px;background:rgba(35,88,216,.11);color:var(--accent);font-weight:700;font-size:.88rem;margin-bottom:.9rem}
+    .info-panel h2{margin:0 0 .6rem;font-size:clamp(1.4rem,2.4vw,2rem);line-height:1.1;letter-spacing:-.02em}.info-panel p{margin:0 0 1rem;color:var(--muted);max-width:55ch}
+    .status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin:1rem 0 1.25rem}.stat{border:1px solid var(--border);border-radius:18px;padding:.9rem;background:rgba(127,127,127,.04)}
+    .stat .label{display:block;color:var(--muted);font-size:.9rem;margin-bottom:.2rem}.stat strong{font-size:1.15rem}.controls{display:flex;flex-wrap:wrap;gap:.8rem;margin-top:.8rem}
+    .btn,.modal-close{border:1px solid transparent;border-radius:14px;padding:.9rem 1.1rem;font:inherit;font-weight:800;cursor:pointer;transition:transform 140ms ease,border-color 140ms ease,background 140ms ease,opacity 140ms ease;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.6rem;min-height:48px}
+    .btn:hover,.modal-close:hover{transform:translateY(-1px)} .btn:active,.modal-close:active{transform:translateY(0)} .btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent-strong)}.btn-secondary{background:transparent;color:var(--text);border-color:var(--border)}.btn[disabled]{opacity:.55;cursor:not-allowed;transform:none}
+    .card-stage{padding:1.25rem;display:grid;place-items:center;min-height:510px;position:relative;overflow:hidden}.card-stage::before{content:"";position:absolute;inset:auto auto 1.2rem 1.2rem;width:220px;height:220px;background:radial-gradient(circle,rgba(35,88,216,.10),transparent 68%);pointer-events:none}
+    .playing-card{width:min(100%,320px);aspect-ratio:5/7;border-radius:28px;border:1px solid var(--border);background:var(--card-bg);box-shadow:0 22px 45px rgba(0,0,0,.18);padding:1rem;position:relative;display:grid;grid-template-rows:auto 1fr auto;transform-origin:center;transition:transform 220ms ease,opacity 220ms ease;overflow:hidden}
+    .playing-card.is-swapping{transform:rotateY(12deg) scale(.98);opacity:.85}.card-corner{display:inline-grid;gap:.08rem;font-weight:800;line-height:1;z-index:1}.card-corner.bottom{justify-self:end;align-self:end;transform:rotate(180deg)}.card-rank{font-size:2rem;letter-spacing:-.03em}.card-suit{font-size:1.45rem}
+    .card-center{display:grid;place-items:center;text-align:center;gap:.5rem;z-index:1}.card-center .center-suit{font-size:clamp(3.5rem,7vw,5.5rem);line-height:1}.card-center .card-name{font-size:1.1rem;font-weight:800;letter-spacing:-.02em}.card-center .card-desc{color:var(--muted);font-size:.95rem}
+    .suit-red{color:var(--red)} .suit-black{color:var(--black-card)} .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .readme{margin-top:1.4rem;padding:1.3rem}.readme h2{margin-top:0;font-size:1.2rem}.readme p,.readme li,footer{color:var(--muted)}.readme ul{margin-bottom:0;padding-left:1.15rem}
+    footer{max-width:1080px;width:100%;margin:0 auto;padding:0 1.25rem 1.25rem}.publish-fab{position:fixed;left:1rem;bottom:1rem;z-index:30;border-radius:999px;background:var(--bg-soft);color:var(--text);border:1px solid var(--border);padding:.9rem 1rem;box-shadow:var(--shadow);text-decoration:none;font-weight:800;display:inline-flex;align-items:center;gap:.6rem}
+    .modal{position:fixed;inset:0;background:var(--overlay);display:none;align-items:center;justify-content:center;padding:1rem;z-index:50}.modal:target{display:flex}.modal-card{width:min(100%,720px);background:var(--bg-soft);color:var(--text);border-radius:24px;border:1px solid var(--border);box-shadow:var(--shadow);padding:1.25rem;max-height:85vh;overflow:auto}
+    .modal-card h2{margin-top:0;margin-bottom:.5rem}.modal-card p,.modal-card li{color:var(--muted)}.modal-card ul{padding-left:1.1rem}.modal-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1rem}.modal-close{border:1px solid var(--border);color:var(--text);background:transparent}
+    @media (max-width:860px){.hero{grid-template-columns:1fr}.card-stage{min-height:420px}} @media (max-width:560px){.topbar{padding-top:.85rem;align-items:flex-start;flex-direction:column}.status-grid{grid-template-columns:1fr}.playing-card{max-width:280px}.publish-fab{left:.75rem;right:.75rem;bottom:.75rem;justify-content:center}} @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand"><h1>Kortlek</h1><p>Dra ett kort i taget ur en blandad lek på 52 kort.</p></div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Växla mellan mörkt och ljust tema" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.75a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 1-1.5 0V4.5a.75.75 0 0 1 .75-.75Zm0 12.75a4.5 4.5 0 1 0 0-9a4.5 4.5 0 0 0 0 9Zm8.25-5.25a.75.75 0 0 1 0 1.5h-1.5a.75.75 0 0 1 0-1.5h1.5ZM6.75 12a.75.75 0 0 1-.75.75H4.5a.75.75 0 0 1 0-1.5H6a.75.75 0 0 1 .75.75Zm10.03 5.28a.75.75 0 0 1 1.06 1.06l-1.06 1.06a.75.75 0 1 1-1.06-1.06l1.06-1.06ZM8.28 8.28a.75.75 0 0 1 1.06 0a.75.75 0 0 1 0 1.06L8.28 10.4a.75.75 0 1 1-1.06-1.06l1.06-1.06Zm9.56-1.06a.75.75 0 0 1 0 1.06l-1.06 1.06a.75.75 0 0 1-1.06-1.06l1.06-1.06a.75.75 0 0 1 1.06 0ZM9.34 16.72a.75.75 0 0 1 0 1.06l-1.06 1.06a.75.75 0 0 1-1.06-1.06l1.06-1.06a.75.75 0 0 1 1.06 0Z"></path></svg><span id="themeLabel">Mörkt läge</span></button>
+    </header>
+    <main>
+      <section class="hero" aria-label="Kortspel">
+        <section class="panel info-panel" aria-labelledby="rubrik-spel">
+          <span class="badge">Interaktiv kortlek</span>
+          <h2 id="rubrik-spel">Visa ett kort, dra nästa och börja om när leken är slut.</h2>
+          <p>Varje klick drar nästa kort utan dubbletter. Statusen uppdateras direkt och fungerar med tangentbord och skärmläsare.</p>
+          <div class="status-grid" aria-label="Spelstatus"><div class="stat"><span class="label">Återstår</span><strong id="remainingCount">52</strong></div><div class="stat"><span class="label">Dragna kort</span><strong id="drawnCount">0</strong></div><div class="stat"><span class="label">Status</span><strong id="statusShort">Redo</strong></div></div>
+          <div class="controls"><button class="btn btn-primary" id="drawButton" type="button">Ta nytt kort</button><button class="btn btn-secondary" id="resetButton" type="button">Blanda om</button></div>
+          <p id="liveStatus" aria-live="polite" class="sr-only">Kortleken är redo.</p>
+        </section>
+        <section class="panel card-stage" aria-labelledby="kort-rubrik">
+          <h2 id="kort-rubrik" class="sr-only">Aktuellt kort</h2>
+          <article id="cardView" class="playing-card suit-black" aria-label="Aktuellt kort">
+            <div class="card-corner top"><span class="card-rank" id="topRank">?</span><span class="card-suit" id="topSuit">♠</span></div>
+            <div class="card-center"><div class="center-suit" id="centerSuit" aria-hidden="true">♠</div><div class="card-name" id="cardName">Kort väntar</div><div class="card-desc" id="cardDescription">Tryck på “Ta nytt kort” för att dra första kortet.</div></div>
+            <div class="card-corner bottom"><span class="card-rank" id="bottomRank">?</span><span class="card-suit" id="bottomSuit">♠</span></div>
+          </article>
+        </section>
+      </section>
+      <section class="panel readme" aria-labelledby="readme-rubrik"><h2 id="readme-rubrik">README</h2><p>Den här sidan simulerar en vanlig kortlek med 52 unika kort. Klicka på <strong>Ta nytt kort</strong> för att dra nästa kort utan upprepningar.</p><ul><li><strong>Blanda om</strong> startar en ny slumpad lek.</li><li><strong>Återstår</strong> visar hur många kort som finns kvar.</li><li>När leken är slut visas tydlig status och du kan börja om direkt.</li><li>Publicera sidan via länken nere till vänster.</li></ul></section>
+    </main>
+    <footer><p>Publiceringstips: Ladda upp <code>index.html</code> till GitHub Pages eller Netlify för att göra sidan tillgänglig online.</p></footer>
+  </div>
+  <a class="publish-fab" href="#publicera" aria-label="Öppna instruktioner för publicering">Publicera</a>
+  <section id="publicera" class="modal" aria-labelledby="publicera-rubrik"><div class="modal-card" role="dialog" aria-modal="true"><h2 id="publicera-rubrik">Publicera med GitHub Pages</h2><p>Följ stegen nedan för att lägga upp sidan online:</p><ul><li>Skapa repo → <a href="https://github.com/new" target="_blank" rel="noreferrer">Öppna GitHub</a></li><li>Ladda upp <code>index.html</code> i root på <code>main</code></li><li>Settings → Pages, välj Deploy from branch + <code>main</code>/<code>(root)</code> och klicka Save</li><li>Url visas snart (<code>https://&lt;user&gt;.github.io/&lt;repo&gt;/</code>)</li><li>Actions → då ser du deploy in progress</li><li>Code → editera, comitta, deploy kör igång automatiskt</li><li>Hjälp → <a href="https://docs.github.com/en/pages" target="_blank" rel="noreferrer">docs-länk</a></li><li>Efter det: varje commit till <code>main</code> publiceras automatiskt</li><li>När bygget är klart: en klickbar URL visas i Pages</li><li>Tips-rad: Om du inte ser URL ännu, kolla Actions eller prova direkt URL</li></ul><div class="modal-actions"><a class="modal-close" href="#" aria-label="Stäng publiceringsdialog">Stäng</a><a class="btn btn-primary" href="https://github.com/new" target="_blank" rel="noreferrer">Öppna GitHub</a></div></div></section>
+  <script>
+    (function(){
+      const suits=[{name:"hjärter",symbol:"♥",colorClass:"suit-red"},{name:"spader",symbol:"♠",colorClass:"suit-black"},{name:"ruter",symbol:"♦",colorClass:"suit-red"},{name:"klöver",symbol:"♣",colorClass:"suit-black"}];
+      const ranks=[{short:"A",name:"Ess"},{short:"2",name:"Två"},{short:"3",name:"Tre"},{short:"4",name:"Fyra"},{short:"5",name:"Fem"},{short:"6",name:"Sex"},{short:"7",name:"Sju"},{short:"8",name:"Åtta"},{short:"9",name:"Nio"},{short:"10",name:"Tio"},{short:"J",name:"Knekt"},{short:"Q",name:"Dam"},{short:"K",name:"Kung"}];
+      const remainingCount=document.getElementById("remainingCount"),drawnCount=document.getElementById("drawnCount"),statusShort=document.getElementById("statusShort"),liveStatus=document.getElementById("liveStatus"),drawButton=document.getElementById("drawButton"),resetButton=document.getElementById("resetButton"),cardView=document.getElementById("cardView"),topRank=document.getElementById("topRank"),topSuit=document.getElementById("topSuit"),bottomRank=document.getElementById("bottomRank"),bottomSuit=document.getElementById("bottomSuit"),centerSuit=document.getElementById("centerSuit"),cardName=document.getElementById("cardName"),cardDescription=document.getElementById("cardDescription"),themeToggle=document.getElementById("themeToggle"),themeLabel=document.getElementById("themeLabel");
+      let deck=[],drawn=0;
+      function buildDeck(){const cards=[];for(const suit of suits)for(const rank of ranks){cards.push({suitName:suit.name,suitSymbol:suit.symbol,colorClass:suit.colorClass,rankShort:rank.short,rankName:rank.name,fullName:rank.name+" i "+suit.name});}return cards;}
+      function shuffle(cards){const arr=cards.slice();for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;}
+      function updateStats(message,shortLabel){remainingCount.textContent=String(deck.length);drawnCount.textContent=String(drawn);statusShort.textContent=shortLabel;liveStatus.textContent=message;}
+      function setCard(card){cardView.classList.add("is-swapping");window.setTimeout(function(){cardView.classList.remove("suit-red","suit-black");cardView.classList.add(card.colorClass);topRank.textContent=card.rankShort;topSuit.textContent=card.suitSymbol;bottomRank.textContent=card.rankShort;bottomSuit.textContent=card.suitSymbol;centerSuit.textContent=card.suitSymbol;cardName.textContent=card.fullName;cardDescription.textContent="Du drog "+card.fullName.toLowerCase()+".";cardView.setAttribute("aria-label","Aktuellt kort: "+card.fullName);cardView.classList.remove("is-swapping");},110);}
+      function setWaitingState(){cardView.classList.remove("suit-red");cardView.classList.add("suit-black");topRank.textContent="?";topSuit.textContent="♠";bottomRank.textContent="?";bottomSuit.textContent="♠";centerSuit.textContent="♠";cardName.textContent="Kort väntar";cardDescription.textContent="Tryck på “Ta nytt kort” för att dra första kortet.";cardView.setAttribute("aria-label","Inget kort är draget ännu");}
+      function setFinishedState(){cardView.classList.remove("suit-red");cardView.classList.add("suit-black");topRank.textContent="✓";topSuit.textContent="★";bottomRank.textContent="✓";bottomSuit.textContent="★";centerSuit.textContent="★";cardName.textContent="Leken är slut";cardDescription.textContent="Alla 52 kort är dragna. Klicka på “Blanda om” för att börja igen.";cardView.setAttribute("aria-label","Leken är slut");}
+      function resetDeck(){deck=shuffle(buildDeck());drawn=0;setWaitingState();drawButton.disabled=false;updateStats("Ny blandad lek skapad. Tryck på Ta nytt kort.","Redo");}
+      function drawNextCard(){if(deck.length===0){drawButton.disabled=true;setFinishedState();updateStats("Leken är slut. Klicka på Blanda om för att börja igen.","Slut");return;}const card=deck.shift();drawn+=1;setCard(card);if(deck.length===0){drawButton.disabled=true;updateStats("Du drog sista kortet: "+card.fullName+". Leken är nu slut.","Slut");}else{updateStats("Du drog "+card.fullName+". "+deck.length+" kort återstår.","Pågår");}}
+      function applyTheme(theme){const nextTheme=theme==="dark"?"dark":"light";document.documentElement.setAttribute("data-theme",nextTheme);const isDark=nextTheme==="dark";themeToggle.setAttribute("aria-pressed",String(isDark));themeLabel.textContent=isDark?"Ljust läge":"Mörkt läge";try{localStorage.setItem("kortlek-theme",nextTheme);}catch(e){}}
+      function initTheme(){let stored=null;try{stored=localStorage.getItem("kortlek-theme");}catch(e){}if(stored==="light"||stored==="dark"){applyTheme(stored);return;}const prefersDark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;applyTheme(prefersDark?"dark":"light");}
+      drawButton.addEventListener("click",drawNextCard);resetButton.addEventListener("click",resetDeck);themeToggle.addEventListener("click",function(){const current=document.documentElement.getAttribute("data-theme")||"light";applyTheme(current==="dark"?"light":"dark");});initTheme();resetDeck();
+    }());
+  </script>
+</body>
+</html>
